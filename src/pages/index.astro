@@ -45,6 +45,7 @@ const newestFirst = [...donations].reverse();
   <body>
     <main>
       <header class="top">
+        <img class="art" src={`${base}against-malaria.png`} alt="YEE and PEPE fighting mosquitoes on an old TV, under a sign saying DGG Against Malaria" width="535" height="724" />
         <h1>DGG Against Malaria</h1>
         <p>
           On {day(launch.from)} destiny.gg chat opened a fundraising page with the{" "}
@@ -87,13 +88,13 @@ const newestFirst = [...donations].reverse();
         </p>
         <div class="score" aria-label="Team totals in the first month">
           <div>
-            <img src={`${base}emotes/yee-dance.gif`} alt="YEE" />
+            <img src={`${base}emotes/yee-charm.gif`} alt="YEE" />
             <span><b>{whole.format(sum(yee))}</b>YEE, {n.format(yee.length)} donations</span>
           </div>
           <span class="vs">vs</span>
           <div>
             <span><b>{whole.format(sum(pepe))}</b>PEPE, {n.format(pepe.length)} donations</span>
-            <img src={`${base}emotes/PEPE.png`} alt="PEPE" />
+            <img src={`${base}emotes/pepe-charm.gif`} alt="PEPE" />
           </div>
         </div>
         <div class="chart" id="chart-race" data-label="Running totals for YEE and PEPE in the first month"></div>
@@ -189,10 +190,15 @@ const newestFirst = [...donations].reverse();
           Amounts are in US dollars as AMF converted them. The team and skip counts come from reading the
           messages, so a few are bound to be wrong.
         </p>
-        <p>Chat's own updates on Reddit:</p>
+        <p>
+          Put together by ThatLuckyCamper, tommyK and VirgilGC. The raffles were drawn by IVX, zlxb, RiN_LuX,
+          FancySloth, TommyK, ThatLuckyCamper, Booster and Turble.
+        </p>
+        <p>On Reddit:</p>
         <ul>
-          <li><a href="https://www.reddit.com/r/Destiny/comments/14xfv8g/dgg_against_malaria_reaches_over_20000_dollars/">DGG Against Malaria reaches over $20,000</a></li>
-          <li><a href="https://www.reddit.com/r/Destiny/comments/15oqkh3/dgg_against_malaria_hits_over_31000_dollars_raised/">DGG Against Malaria hits over $31,000 raised</a></li>
+          <li><a href="https://www.reddit.com/r/Destiny/comments/14rxt29/dgg_against_malaria/">DGG Against Malaria</a>, the first post (July 2023)</li>
+          <li><a href="https://www.reddit.com/r/Destiny/comments/14xfv8g/dgg_against_malaria_reaches_over_20000_dollars/">DGG Against Malaria reaches over 20,000 dollars raised</a> (12 July 2023)</li>
+          <li><a href="https://www.reddit.com/r/Destiny/comments/15oqkh3/dgg_against_malaria_hits_over_31000_dollars_raised/">DGG Against Malaria hits over $31,000 dollars raised</a> (12 August 2023)</li>
         </ul>
         <p><a href="https://strawwaffle.dev/">strawwaffle.dev</a></p>
       </footer>

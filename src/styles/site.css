@@ -46,6 +46,8 @@ p { margin: 0 0 12px; max-width: 66ch; }
 .emote { width: 28px; height: 28px; vertical-align: -7px; image-rendering: auto; }
 
 /* The top: what this was and how much it raised. */
+.top::after { content: ""; display: block; clear: both; }
+.art { float: right; width: 214px; height: auto; margin: 0 0 16px 24px; image-rendering: pixelated; }
 .top { padding-bottom: 32px; border-bottom: 1px solid var(--grid); }
 .top h1 { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .top h1 img { width: 44px; height: 44px; }
@@ -160,4 +162,5 @@ footer li { margin: 4px 0; }
   .charts-2 { grid-template-columns: 1fr; gap: 8px; }
   .score b { font-size: 22px; }
   .score img { width: 40px; height: 40px; }
+  .art { width: 107px; margin-left: 16px; }
 }
