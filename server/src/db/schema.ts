@@ -127,3 +127,64 @@ export const scrapeRuns = sqliteTable("scrape_runs", {
   skipped: integer("skipped").notNull().default(0),
   error: text("error"),
 });
+
+/* Sign-in and roles (step 2). */
+
+/** Someone who has signed in with destiny.gg. */
+export const users = sqliteTable("users", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  dggUserId: text("dgg_user_id").notNull().unique(),
+  username: text("username").notNull(),
+  createdAt: integer("created_at").notNull(),
+  lastSeenAt: integer("last_seen_at").notNull(),
+});
+
+/**
+ * A conductor, by destiny.gg username (lower case), so a role can be given
+ * before the person has ever signed in. The super admin isn't stored here;
+ * it comes from SUPER_ADMINS in the settings.
+ */
+export const roles = sqliteTable("roles", {
+  username: text("username").primaryKey(),
+  role: text("role", { enum: ["admin", "moderator"] }).notNull(),
+  grantedBy: text("granted_by").notNull(),
+  grantedAt: integer("granted_at").notNull(),
+});
+
+/** A signed-in browser. Only the token's hash is kept. */
+export const sessions = sqliteTable("sessions", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: integer("created_at").notNull(),
+  expiresAt: integer("expires_at").notNull(),
+});
+
+/** A sign-in on its way through destiny.gg: five minutes, used once. */
+export const oauthStates = sqliteTable("oauth_states", {
+  stateHash: text("state_hash").primaryKey(),
+  verifier: text("verifier").notNull(),
+  next: text("next").notNull(),
+  expiresAt: integer("expires_at").notNull(),
+});
+
+/**
+ * Everything a person changed: who, what, when and why. Rows marked public
+ * (anything about entries, draws and campaigns) are shown to everyone; the
+ * rest (who was made a conductor) only to admins.
+ */
+export const audit = sqliteTable(
+  "audit",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    at: integer("at").notNull(),
+    actor: text("actor").notNull(),
+    action: text("action").notNull(),
+    /** What it was done to: "moderator:somename", "campaign:2023", "donation:123". */
+    target: text("target").notNull(),
+    /** Before and after, or other details, as JSON. */
+    detail: text("detail"),
+    reason: text("reason"),
+    public: integer("public", { mode: "boolean" }).notNull(),
+  },
+  (t) => [index("audit_at").on(t.at)],
+);

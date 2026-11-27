@@ -28,9 +28,15 @@ docker compose up -d --build   # the API on http://localhost:8790
 npm run dev                    # the page on http://localhost:4321/dgg-against-malaria/, live from it
 ```
 
-`docker compose --profile mock-auth up -d` also starts a stand-in for
-destiny.gg's sign-in on :8789 (`dev/dgg-oauth`), for working on the conductor
-screens without the real destiny.gg app.
+Conductors sign in at `/conduct/`. Locally that goes through a stand-in for
+destiny.gg (`dev/dgg-oauth`, on :8789): copy the local block of
+`.env.example` into `.env`, then `docker compose --profile mock-auth up -d`.
+Its "Tester" quick sign-in is a super admin there. destiny.gg allows one OAuth
+app per account, so the real app is only needed on the server.
+
+Roles: the super admin comes from `SUPER_ADMINS` in the settings. Admin
+conductors set up campaigns, fix entries and add moderators; moderator
+conductors run the draws. `server/src/auth/permissions.ts` has the table.
 
 The API on its own, without Docker:
 
@@ -55,5 +61,8 @@ npm test
 APIs: a stack built from this repo on pushes to main, with
 `COMPOSE_PROFILES=tunnel` and the tunnel token in the stack's `.env` (see
 `.env.example`). The tunnel's public hostname `raffle-api.strawwaffle.dev`
-points at `http://api:8787`. Then set the Actions variable `PUBLIC_API_URL` to
+points at `http://api:8787`. The stack also needs this service's own
+destiny.gg app (`DGG_CLIENT_ID`, `DGG_CLIENT_SECRET`, redirect
+`https://raffle-api.strawwaffle.dev/auth/callback`) and `SUPER_ADMINS`. Then
+set the Actions variable `PUBLIC_API_URL` to
 `https://raffle-api.strawwaffle.dev` and the page goes live.

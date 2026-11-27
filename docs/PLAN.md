@@ -181,7 +181,9 @@ tedYee and tedPepe from RaffleDashboard.
    flags and draw times as the "2023" campaign). Switch the page to live
    numbers. *Done 2026-11-27, running in Docker locally; not deployed yet.*
 2. **Sign-in and roles.** destiny.gg OAuth with its own app, sessions, the
-   permission table, the audit log.
+   permission table, the audit log. *Done 2026-11-27: the conductor page at
+   `/conduct/` (sign-in, conductors, "check AMF now", the log), tested against
+   the `dev/dgg-oauth` stand-in in a real browser. Not deployed yet.*
 3. **Raffle.** Campaign settings, draws, played and void, team tags, the
    public draw log, and live "just drawn" on the page.
 4. **Backups and open data.** The daily sheet export, CSV/JSON endpoints and

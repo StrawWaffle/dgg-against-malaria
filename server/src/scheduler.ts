@@ -60,8 +60,12 @@ export function startScheduler(db: Db, env: ServerEnv, opts: Partial<SyncOptions
   const timer = setInterval(tick, env.HEAD_EVERY_MINUTES * 60_000);
   // First look shortly after start, so a restart doesn't leave the page behind.
   const first = setTimeout(tick, 5_000);
-  return () => {
-    clearInterval(timer);
-    clearTimeout(first);
+  return {
+    /** An AMF read now (skipped if one is already running). */
+    readNow: (kind: "head" | "full") => run(kind),
+    stop() {
+      clearInterval(timer);
+      clearTimeout(first);
+    },
   };
 }

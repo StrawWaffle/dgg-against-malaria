@@ -1,0 +1,63 @@
+/* The conductor pages: plain working screens, same colours as the public page. */
+
+.conduct { max-width: 880px; }
+.conduct h1 { font-size: 30px; margin: 24px 0 12px; }
+
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--grid); }
+.home { display: inline-flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; font-weight: 700; }
+.who { display: flex; align-items: center; gap: 12px; color: var(--dim); font-size: 14px; }
+.who b { color: var(--text); font-weight: 700; }
+
+.panel { padding: 24px 0; border-bottom: 1px solid var(--grid); }
+.panel h2 { font-size: 20px; }
+
+.notice { padding: 10px 12px; border: 1px solid var(--axis); border-left: 3px solid var(--link); border-radius: 6px; background: var(--surface); }
+.notice.bad { border-left-color: var(--skip); }
+
+.button, button {
+  display: inline-block;
+  font: 15px var(--font);
+  color: #161412;
+  background: var(--money);
+  border: 1px solid var(--money);
+  border-radius: 6px;
+  padding: 8px 14px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.button:hover, button:hover { background: var(--text); border-color: var(--text); color: #161412; }
+button.quiet, button.small { background: none; color: var(--text); border-color: var(--axis); }
+button.quiet:hover, button.small:hover { background: var(--surface); color: var(--text); border-color: var(--dim); }
+button.small { font-size: 13px; padding: 4px 10px; }
+button:disabled { opacity: 0.5; cursor: default; }
+button:focus-visible, .button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+
+.plain { list-style: none; padding: 0; margin: 8px 0 0; }
+.plain li { padding: 3px 0; }
+
+.list { margin-top: 8px; }
+.list td:last-child { text-align: right; }
+
+.add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 16px 0 8px; }
+.add label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--dim); }
+.add input, .add select {
+  font: 15px var(--font);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--axis);
+  border-radius: 6px;
+  padding: 7px 10px;
+}
+.add input { width: 200px; }
+
+.audit { list-style: none; padding: 0; margin: 8px 0 0; font-size: 14px; }
+.audit li { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--grid); }
+.audit time { color: var(--dim); font-variant-numeric: tabular-nums; }
+.audit .why { color: var(--dim); }
+
+@media (max-width: 700px) {
+  .list th:nth-child(3), .list td:nth-child(3), .list th:nth-child(4), .list td:nth-child(4) { display: none; }
+  .audit li { grid-template-columns: 1fr; gap: 2px; }
+}

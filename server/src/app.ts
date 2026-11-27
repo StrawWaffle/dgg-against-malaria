@@ -1,4 +1,4 @@
-// The HTTP API. Step 1 is read-only and public: no sign-in yet.
+// The HTTP API. Reading is public; changes need a signed-in conductor.
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { UpgradeWebSocket } from "hono/ws";
@@ -10,12 +10,31 @@ import {
 } from "./read.js";
 import { campaigns } from "./db/schema.js";
 import { desc, eq } from "drizzle-orm";
+import { readAudit, record } from "./audit.js";
+import { can } from "./auth/permissions.js";
+import { authRoutes, requirePermission, sameSiteWrites, withViewer, type AppEnv } from "./routes/auth.js";
+import { conductorRoutes } from "./routes/conductors.js";
 
-export function createApp(db: Db, env: ServerEnv, upgradeWebSocket?: UpgradeWebSocket) {
+export interface AppOptions {
+  upgradeWebSocket?: UpgradeWebSocket;
+  /** Runs an AMF read now, for admins. Absent when reads are off. */
+  readNow?: (kind: "head" | "full") => Promise<unknown>;
+  /** For tests: what the server uses to reach destiny.gg. */
+  http?: typeof fetch;
+}
+
+export function createApp(db: Db, env: ServerEnv, opts: AppOptions = {}) {
   const fid = env.FUNDRAISER_ID;
-  const app = new Hono();
+  const app = new Hono<AppEnv>();
 
-  app.use("/api/*", cors({ origin: env.CORS_ORIGINS, allowMethods: ["GET"], maxAge: 3600 }));
+  // Signed-in requests carry a cookie, so only the site's own origins get CORS, with credentials.
+  const corsed = cors({ origin: env.CORS_ORIGINS, allowMethods: ["GET", "POST", "DELETE"], credentials: true, maxAge: 3600 });
+  app.use("/api/*", corsed);
+  app.use("/auth/*", corsed);
+  app.use("*", sameSiteWrites(env));
+  app.use("*", withViewer(db, env));
+  app.route("/", authRoutes(db, env, opts.http));
+  app.route("/", conductorRoutes(db, env));
   app.onError((err, c) => {
     console.error(err);
     return c.json({ error: "Something went wrong." }, 500);
@@ -53,8 +72,23 @@ export function createApp(db: Db, env: ServerEnv, upgradeWebSocket?: UpgradeWebS
 
   app.get("/api/daily", (c) => c.json(daily(db, fid, c.req.query("from"), c.req.query("to"))));
 
-  if (upgradeWebSocket) {
-    app.get("/live", upgradeWebSocket(() => ({
+  /** Public entries for everyone; admins see the whole log. */
+  app.get("/api/audit", (c) => {
+    const limit = Math.min(1000, Math.max(1, Number(c.req.query("limit")) || 100));
+    return c.json(readAudit(db, { full: can(c.get("viewer")?.role ?? null, "readFullAudit"), limit }));
+  });
+
+  app.post("/api/jobs/read-amf", requirePermission("runJobs"), async (c) => {
+    if (!opts.readNow) return c.json({ error: "AMF reads are off on this server." }, 503);
+    const kind = c.req.query("kind") === "full" ? "full" : "head";
+    record(db, { actor: c.get("viewer")!.username, action: `amf.read.${kind}`, target: `fundraiser:${fid}`, public: false });
+    // A full read takes minutes (4 s per page); answer at once and let it run.
+    void opts.readNow(kind);
+    return c.json({ started: kind }, 202);
+  });
+
+  if (opts.upgradeWebSocket) {
+    app.get("/live", opts.upgradeWebSocket(() => ({
       onOpen: (_event, ws) => live.join(ws),
       onClose: (_event, ws) => live.leave(ws),
       onError: (_event, ws) => live.leave(ws),

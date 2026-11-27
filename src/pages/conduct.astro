@@ -1,0 +1,91 @@
+---
+import "../styles/site.css";
+import "../styles/conduct.css";
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Conductors · DGG Against Malaria</title>
+    <link rel="icon" href={`${base}emotes/YEE.png`} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <main class="conduct">
+      <header class="bar">
+        <a class="home" href={base}><img src={`${base}emotes/YEE.png`} alt="" width="24" height="24" />DGG Against Malaria</a>
+        <div id="who" class="who" hidden></div>
+      </header>
+
+      <h1>Conductors</h1>
+
+      <p id="notice" class="notice" role="status" hidden></p>
+
+      <section id="signed-out" hidden>
+        <p>Conductors run the raffle: they draw tickets and keep the teams straight. Sign in with your destiny.gg account.</p>
+        <a id="signin" class="button" href="#">Sign in with destiny.gg</a>
+      </section>
+
+      <section id="no-role" hidden>
+        <p>You're signed in, but you're not a conductor. An admin conductor can add you.</p>
+      </section>
+
+      <section id="no-api" hidden>
+        <p>The raffle server isn't connected to this copy of the site, so there's nothing to sign in to.</p>
+      </section>
+
+      <section id="roles" class="panel" hidden>
+        <h2>What you can do</h2>
+        <ul id="can" class="plain"></ul>
+      </section>
+
+      <section id="jobs" class="panel" hidden>
+        <h2>AMF</h2>
+        <p class="note">The server checks AMF's first page every few minutes and reads the whole list each night.</p>
+        <div class="actions">
+          <button type="button" data-read="head">Check for new donations now</button>
+          <button type="button" data-read="full" class="quiet">Read the whole list</button>
+        </div>
+      </section>
+
+      <section id="conductors" class="panel" hidden>
+        <h2>Conductors</h2>
+        <table class="list">
+          <thead><tr><th>destiny.gg name</th><th>Role</th><th>Added by</th><th>Last signed in</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <form id="add" class="add">
+          <label>
+            <span>destiny.gg name</span>
+            <input name="username" required pattern="[A-Za-z0-9_]{3,20}" autocomplete="off" spellcheck="false" />
+          </label>
+          <label>
+            <span>Role</span>
+            <select name="role">
+              <option value="moderator">Moderator conductor</option>
+              <option value="admin">Admin conductor</option>
+            </select>
+          </label>
+          <button type="submit">Add</button>
+        </form>
+        <p class="note">Moderators draw tickets and set teams. Admins also set up campaigns, fix entries and add moderators. Changes apply straight away.</p>
+      </section>
+
+      <section id="log" class="panel" hidden>
+        <h2>Log</h2>
+        <p class="note" id="log-note"></p>
+        <ol id="audit" class="audit"></ol>
+      </section>
+    </main>
+    <script>
+      import "../scripts/conduct.ts";
+    </script>
+  </body>
+</html>
