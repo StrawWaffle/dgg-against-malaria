@@ -1,0 +1,52 @@
+# The raffle API, its database and (for local sign-in) a fake destiny.gg.
+#
+#   docker compose up -d --build                        API on http://localhost:8790
+#   docker compose --profile mock-auth up -d --build    plus the destiny.gg stand-in on :8789
+#
+# On the server, Komodo runs this with COMPOSE_PROFILES=tunnel and the secrets
+# in the stack's .env (see .env.example). The tunnel's public hostname
+# raffle-api.strawwaffle.dev points at http://api:8787.
+services:
+  api:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DB_FILE: /data/raffle.db
+    ports:
+      # On the server RAFFLE_PORT can be left unset: the tunnel reaches the API over the Compose network.
+      - "${RAFFLE_PORT:-127.0.0.1:8790}:8787"
+    volumes:
+      - ${RAFFLE_DATA:-raffle_data}:/data
+    restart: unless-stopped
+
+  # Stand-in for destiny.gg's OAuth endpoints, local only (dev/dgg-oauth/server.mjs).
+  # The API calls it as http://dgg-oauth:8789, the browser at localhost:8789.
+  dgg-oauth:
+    profiles: [mock-auth]
+    image: node:22-alpine
+    command: node /srv/server.mjs
+    environment:
+      PORT: 8789
+      DGG_CLIENT_ID: dev-client
+      DGG_CLIENT_SECRET: dev-secret
+    volumes:
+      - ./dev/dgg-oauth/server.mjs:/srv/server.mjs:ro
+    ports:
+      - "127.0.0.1:8789:8789"
+    restart: unless-stopped
+
+  tunnel:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:2026.11.0
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on: [api]
+    restart: unless-stopped
+
+volumes:
+  raffle_data:

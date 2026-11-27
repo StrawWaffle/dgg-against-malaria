@@ -1,0 +1,35 @@
+# Type-checks and tests the raffle API, and checks its image builds. Komodo
+# deploys the server itself, from a webhook on pushes to main.
+name: API
+
+on:
+  push:
+    branches: [main]
+    paths: ["server/**", "src/data/**", "compose.yaml", ".github/workflows/api.yml"]
+  pull_request:
+    paths: ["server/**", "src/data/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f server/Dockerfile -t raffle-api .

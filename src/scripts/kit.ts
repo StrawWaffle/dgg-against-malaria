@@ -35,6 +35,8 @@ export interface Margin { top: number; right: number; bottom: number; left: numb
  * Draws a chart into `root` at its current width and again whenever that
  * changes. `draw` gets a fresh, empty frame each time.
  */
+const watchers = new WeakMap<HTMLElement, ResizeObserver>();
+
 export function responsive(root: HTMLElement, height: (w: number) => number, margin: (w: number) => Margin, draw: (f: Frame) => void) {
   let last = 0;
   const render = () => {
@@ -53,7 +55,11 @@ export function responsive(root: HTMLElement, height: (w: number) => number, mar
     const g = svg.append("g").attr("transform", `translate(${m.left},${m.top})`);
     draw({ svg, g, width: w - m.left - m.right, height: h - m.top - m.bottom, root });
   };
-  new ResizeObserver(render).observe(root);
+  // Drawing the same chart again (new data) replaces its old watcher.
+  watchers.get(root)?.disconnect();
+  const watcher = new ResizeObserver(render);
+  watchers.set(root, watcher);
+  watcher.observe(root);
   render();
   return () => { last = 0; render(); };
 }
@@ -90,6 +96,7 @@ export function barPath(x: number, y: number, w: number, h: number, dir: "up" | 
 
 /** One tooltip per chart, placed next to the pointer and kept inside the chart. */
 export function tooltip(root: HTMLElement) {
+  d3.select(root).selectAll(":scope > .tip").remove();
   const tip = d3.select(root).append("div").attr("class", "tip").attr("role", "status").style("display", "none");
   return {
     show(html: string, px: number, py: number) {

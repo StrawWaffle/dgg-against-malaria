@@ -1,5 +1,8 @@
 import * as d3 from "d3";
-import { DAY, donations, launch, type Donation, type Team, type Vote } from "../lib/data";
+import {
+  DAY, donations as saved, fromApi, launch, liveTotals, sortOldestFirst, totals as savedTotals,
+  type ApiDonation, type ApiSummary, type Donation, type Team, type Totals, type Vote,
+} from "../lib/data";
 import {
   barPath, css, dayFmt, esc, num, responsive, shortDay, tipRow, tooltip, usd, usdTick, xAxis, yAxis,
 } from "./kit";
@@ -13,12 +16,12 @@ const byDay = (xs: Donation[]) => d3.rollup(xs, (v) => v, (d) => +d.day);
 /* The money: running total on top, what came in each day or month below. */
 
 type Span = "launch" | "all";
+let span: Span = "launch";
 
-function moneyCharts() {
+function moneyCharts(donations: Donation[]) {
   const totalRoot = document.getElementById("chart-total");
   const barsRoot = document.getElementById("chart-bars");
   if (!totalRoot || !barsRoot) return;
-  let span: Span = "launch";
 
   // Running total, one point per day that had donations.
   const days = [...byDay(donations)].map(([t, v]) => ({ day: new Date(t), list: v, usd: d3.sum(v, (d) => d.usd) }));
@@ -112,20 +115,20 @@ function moneyCharts() {
   });
 
   document.querySelectorAll<HTMLButtonElement>("[data-span]").forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.onclick = () => {
       span = btn.dataset.span as Span;
       document.querySelectorAll<HTMLButtonElement>("[data-span]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
       document.getElementById("bars-title")!.textContent = span === "launch" ? "Each day" : "Each month";
       redrawTotal();
       redrawBars();
-    });
+    };
   });
 }
 
 /* ------------------------------------------------------------------ */
 /* Yee vs Pepe: each side's running total, emote at the end of its line. */
 
-function raceChart() {
+function raceChart(donations: Donation[]) {
   const root = document.getElementById("chart-race");
   if (!root) return;
   const tip = tooltip(root);
@@ -192,7 +195,7 @@ function raceChart() {
 /* ------------------------------------------------------------------ */
 /* Skip or continue: money asking to skip the movie above the line, to keep it going below. */
 
-function voteChart() {
+function voteChart(donations: Donation[]) {
   const root = document.getElementById("chart-vote");
   if (!root) return;
   const tip = tooltip(root);
@@ -246,7 +249,7 @@ const BINS = [
   { lo: 500, hi: Infinity, name: "$500 or more", tick: "$500+" },
 ];
 
-function sizeCharts() {
+function sizeCharts(donations: Donation[]) {
   const binned = BINS.map((b) => {
     const list = donations.filter((d) => d.usd >= b.lo && d.usd < b.hi);
     return { ...b, count: list.length, usd: d3.sum(list, (d) => d.usd) };
@@ -309,7 +312,7 @@ function rankChart(id: string, rows: { name: string; value: number; tip: string;
   });
 }
 
-function donorChart() {
+function donorChart(donations: Donation[]) {
   const people = d3.rollups(donations.filter((d) => !/^anon/.test(d.who)), (v) => v, (d) => d.who)
     .map(([, v]) => {
       const names = d3.rollups(v, (x) => x.length, (d) => d.sponsor.trim()).sort((a, b) => b[1] - a[1]);
@@ -335,7 +338,7 @@ function countryName(cc: string) {
   try { return regionNames.of(cc.toUpperCase()) ?? cc; } catch { return cc || "Unknown"; }
 }
 
-function countryChart() {
+function countryChart(donations: Donation[]) {
   const groups = d3.rollups(donations, (v) => v, (d) => countryName(d.cc))
     .map(([name, v]) => ({ name, list: v, value: d3.sum(v, (d) => d.usd) }))
     .sort((a, b) => b.value - a.value);
@@ -352,7 +355,7 @@ function countryChart() {
   rankChart("chart-countries", rows, usd);
 }
 
-function netsChart() {
+function netsChart(donations: Donation[]) {
   const groups = d3.rollups(donations.filter((d) => d.distribution), (v) => v, (d) => d.distribution.split(",")[0]!.trim())
     .map(([name, v]) => {
       const places = [...new Set(v.map((d) => d.distribution.split(",").slice(1).join(",").trim()))];
@@ -366,15 +369,39 @@ function netsChart() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Every donation, searchable. */
+/* Every donation, searchable. The page arrives with the saved list's rows;
+   live data replaces them. */
+
+const tableDay = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit", timeZone: "UTC" });
+const cents2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
+
+function fillTable(donations: Donation[]) {
+  const body = document.querySelector<HTMLTableSectionElement>("#all tbody");
+  if (!body) return;
+  const rows = [...donations].reverse().map((d) => {
+    const tr = document.createElement("tr");
+    const cells: [string, string, string?][] = [
+      ["when", tableDay(d.day)], ["who", d.sponsor], ["where", d.location], ["num", cents2.format(d.usd), d.amount], ["msg", d.message],
+    ];
+    for (const [cls, text, title] of cells) {
+      const td = document.createElement("td");
+      td.className = cls;
+      td.textContent = text;
+      if (title) td.title = title;
+      tr.append(td);
+    }
+    return tr;
+  });
+  body.replaceChildren(...rows);
+}
 
 function table() {
   const input = document.getElementById("find") as HTMLInputElement | null;
   const count = document.getElementById("find-count");
-  const rows = [...document.querySelectorAll<HTMLTableRowElement>("#all tbody tr")];
   if (!input || !count) return;
+  const rows = [...document.querySelectorAll<HTMLTableRowElement>("#all tbody tr")];
   const text = rows.map((r) => r.textContent!.toLowerCase());
-  input.addEventListener("input", () => {
+  const filter = () => {
     const q = input.value.trim().toLowerCase();
     let shown = 0;
     rows.forEach((r, i) => {
@@ -383,14 +410,99 @@ function table() {
       if (hit) shown++;
     });
     count.textContent = q ? `${num(shown)} of ${num(rows.length)} donations` : `${num(rows.length)} donations`;
-  });
+  };
+  input.oninput = filter;
+  filter();
 }
 
-moneyCharts();
-raceChart();
-voteChart();
-sizeCharts();
-donorChart();
-countryChart();
-netsChart();
-table();
+/* ------------------------------------------------------------------ */
+/* The headline numbers. */
+
+const wholeUsd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const checkedFmt = (d: Date) =>
+  d.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+function headline(t: Totals, isLive: boolean) {
+  const set = (key: string, text: string) => {
+    for (const el of document.querySelectorAll<HTMLElement>(`[data-live="${key}"]`)) el.textContent = text;
+  };
+  set("raised", wholeUsd.format(t.raised));
+  set("nets", num(t.nets));
+  set("count", num(t.count));
+  set("donors", num(t.donors));
+  if (isLive) set("checked", `live from AMF, last checked ${checkedFmt(t.fetched)}`);
+}
+
+/* ------------------------------------------------------------------ */
+
+function render(list: Donation[], t: Totals, isLive: boolean) {
+  moneyCharts(list);
+  raceChart(list);
+  voteChart(list);
+  sizeCharts(list);
+  donorChart(list);
+  countryChart(list);
+  netsChart(list);
+  if (isLive) fillTable(list);
+  table();
+  headline(t, isLive);
+}
+
+render(saved, savedTotals, false);
+
+/* ------------------------------------------------------------------ */
+/* Live: the raffle API's data, then new donations as they arrive. */
+
+const API = (import.meta.env.PUBLIC_API_URL as string | undefined)?.replace(/\/$/, "");
+
+async function goLive(api: string) {
+  const getJson = async <T>(path: string) => {
+    const res = await fetch(`${api}${path}`);
+    if (!res.ok) throw new Error(`${path}: ${res.status}`);
+    return (await res.json()) as T;
+  };
+  // Teams as the 2023 raffle had them, so the YEE vs PEPE race reads the same as before.
+  const [summary, data] = await Promise.all([
+    getJson<ApiSummary>("/api/summary"),
+    getJson<{ donations: ApiDonation[] }>("/api/donations?campaign=2023"),
+  ]);
+  let list = sortOldestFirst(data.donations.map(fromApi));
+  let current = summary;
+  render(list, liveTotals(list, current), true);
+
+  let pending = false;
+  const redraw = () => {
+    if (pending) return;
+    pending = true;
+    setTimeout(() => {
+      pending = false;
+      render(list, liveTotals(list, current), true);
+    }, 500);
+  };
+
+  let wait = 2_000;
+  const connect = () => {
+    const ws = new WebSocket(`${api.replace(/^http/, "ws")}/live`);
+    ws.onopen = () => { wait = 2_000; };
+    ws.onmessage = (event) => {
+      const msg = JSON.parse(String(event.data)) as { type: string; donations?: ApiDonation[]; totals?: ApiSummary };
+      if (msg.type === "donations" && msg.donations) {
+        const known = new Set(list.map((d) => d.id));
+        list = sortOldestFirst([...list, ...msg.donations.map(fromApi).filter((d) => !known.has(d.id))]);
+        redraw();
+      } else if (msg.type === "totals" && msg.totals) {
+        current = msg.totals;
+        redraw();
+      }
+    };
+    ws.onclose = () => {
+      setTimeout(connect, wait);
+      wait = Math.min(wait * 2, 60_000);
+    };
+  };
+  connect();
+}
+
+if (API) {
+  goLive(API).catch((e) => console.warn("Raffle API unavailable, showing the saved data:", e));
+}

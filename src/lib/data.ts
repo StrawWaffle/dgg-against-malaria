@@ -1,10 +1,12 @@
-// Every sponsor of the AMF page, as scripts/fetch_amf.py saved it, turned
-// into numbers the charts can use. Runs at build time and in the browser.
+// Donations as the charts use them. The page is built from the saved AMF list
+// (scripts/fetch_amf.py) and the 2023 sheet export, then, when the raffle API
+// answers, swaps in its live data (fromApi). Runs at build time and in the
+// browser.
 import raw from "../data/amf.json";
-import sheetTeams from "../data/teams.json";
+import sheet2023 from "../data/raffle-2023.json";
+import { amfDay, teamOf, voteOf, type Team, type Vote } from "../../server/src/shared/rules";
 
-export type Team = "yee" | "pepe";
-export type Vote = "skip" | "continue";
+export type { Team, Vote };
 
 export interface Donation {
   id: string;
@@ -13,19 +15,29 @@ export interface Donation {
   who: string;
   day: Date;
   location: string;
-  /** Country code from the page's flag ("us", "gb"), may be empty. */
+  /** Country code from the page's flag ("us", "england"), may be empty. */
   cc: string;
   /** The amount as given, in its own currency ("AUD15.00"). */
   amount: string;
   usd: number;
-  giftAid: number;
   message: string;
   nets: number;
-  people: number;
   /** Where the nets went ("Zambia, Four provinces, 2026"). */
   distribution: string;
   team: Team | null;
   vote: Vote | null;
+}
+
+export interface Totals {
+  /** What the page says it raised, Gift Aid included. */
+  raised: number;
+  nets: number;
+  /** When those figures were read. */
+  fetched: Date;
+  count: number;
+  donors: number;
+  /** The rows added up, to compare against the page. */
+  rowsUsd: number;
 }
 
 interface Row {
@@ -34,95 +46,104 @@ interface Row {
   nets: string; people: string;
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** "07 Aug 26" -> 2026-08-07 (UTC midnight; AMF only gives the day). */
-function parseDay(s: string): Date {
-  const [d, m, y] = s.split(" ");
-  return new Date(Date.UTC(2000 + Number(y), MONTHS.indexOf(m!), Number(d)));
-}
-
 const money = (s: string) => Number(s.replace(/[^\d.]/g, "")) || 0;
 const count = (s: string) => Number(s.replace(/[^\d]/g, "")) || 0;
+const utcDay = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
 /**
- * Chat sided with an emote by naming it in the message, the name or the
- * location, the same rule the raffle sheet used. Naming both picks neither.
- */
-function teamOf(text: string): Team | null {
-  const yee = /yee/i.test(text);
-  const pepe = /pepe/i.test(text);
-  return yee === pepe ? null : yee ? "yee" : "pepe";
-}
-
-const NO_SKIP = /\b(no|don'?t|do not)\s+skip/gi;
-
-/** "No skip" and "don't skip" are votes to keep watching. */
-function voteOf(text: string): Vote | null {
-  const keep = /\bcontinue/i.test(text) || NO_SKIP.test(text);
-  NO_SKIP.lastIndex = 0;
-  const skip = /\bskip/i.test(text.replace(NO_SKIP, ""));
-  return skip === keep ? null : skip ? "skip" : "continue";
-}
-
-/**
- * Teams from the 2023 raffle sheet (scripts/sheet_teams.py), which also knew
+ * Teams from the 2023 raffle sheet (scripts/sheet_2023.py), which also knew
  * the sides people whispered to the raffle runners. Matched by day, sponsor
  * and amount; each sheet row is used once.
  */
-const teamRows = new Map<string, (Team | null)[]>();
-for (const t of sheetTeams as { date: string; sponsor: string; usd: number; team: Team | null }[]) {
-  const key = `${t.date}|${t.sponsor.toLowerCase()}|${t.usd.toFixed(2)}`;
-  teamRows.set(key, [...(teamRows.get(key) ?? []), t.team]);
-}
-function sheetTeam(r: Row): Team | null | undefined {
-  const list = teamRows.get(`${r.date}|${r.sponsor.trim().toLowerCase()}|${money(r.usd).toFixed(2)}`);
-  return list?.length ? list.shift() : undefined;
+function sheetTeams() {
+  const rows = new Map<string, (Team | null)[]>();
+  for (const t of sheet2023 as { date: string; sponsor: string; usd: number; team: Team | null }[]) {
+    const key = `${t.date}|${t.sponsor.toLowerCase()}|${t.usd.toFixed(2)}`;
+    rows.set(key, [...(rows.get(key) ?? []), t.team]);
+  }
+  return (r: Row) => {
+    const list = rows.get(`${r.date}|${r.sponsor.trim().toLowerCase()}|${money(r.usd).toFixed(2)}`);
+    return list?.length ? list.shift() : undefined;
+  };
 }
 
-interface Page { fetched: string; subtotal: number; giftAid: number; nets: number; sponsors: Row[] }
-const page = raw as Page;
+const byDay = (a: Donation, b: Donation) => +a.day - +b.day;
 
-export const donations: Donation[] = page.sponsors
+function makeTotals(list: Donation[], raised: number, nets: number, fetched: Date): Totals {
+  return {
+    raised,
+    nets,
+    fetched,
+    count: list.length,
+    donors: new Set(list.filter((d) => !/^anon/.test(d.who)).map((d) => d.who)).size,
+    rowsUsd: list.reduce((t, d) => t + d.usd, 0),
+  };
+}
+
+interface Saved { fetched: string; subtotal: number; giftAid: number; nets: number; sponsors: Row[] }
+const saved = raw as Saved;
+const teamFromSheet = sheetTeams();
+
+/** The saved list, oldest first. */
+export const donations: Donation[] = saved.sponsors
   // Each page of 20 ends in a few empty filler rows.
   .filter((r) => r.date)
   .map((r) => ({
     id: r.id,
     sponsor: r.sponsor,
     who: r.sponsor.trim().toLowerCase(),
-    day: parseDay(r.date),
+    day: utcDay(amfDay(r.date)!),
     location: r.location,
     cc: r.cc,
     amount: r.amount,
     usd: money(r.usd),
-    giftAid: money(r.giftaid),
     message: r.message,
     nets: count(r.nets),
-    people: count(r.people),
     distribution: r.distribution,
-    team: sheetTeam(r) ?? teamOf(`${r.message} ${r.sponsor} ${r.location}`),
+    team: teamFromSheet(r) ?? teamOf(`${r.message} ${r.sponsor} ${r.location}`),
     vote: voteOf(r.message),
   }))
-  // The page lists newest first; everything here reads oldest first.
-  .sort((a, b) => +a.day - +b.day);
+  .sort(byDay);
 
-const sum = (xs: Donation[], f: (d: Donation) => number) => xs.reduce((t, d) => t + f(d), 0);
+export const totals: Totals = makeTotals(donations, saved.subtotal + saved.giftAid, saved.nets, utcDay(saved.fetched));
 
-export const totals = {
-  /** The page's own figures: what it raised, Gift Aid on top, nets funded. */
-  usd: page.subtotal,
-  giftAid: page.giftAid,
-  raised: page.subtotal + page.giftAid,
-  nets: page.nets,
-  fetched: new Date(`${page.fetched}T00:00:00Z`),
-  /** Adding up the rows themselves, to check against the page's subtotal. */
-  rowsUsd: sum(donations, (d) => d.usd),
-  people: sum(donations, (d) => d.people),
-  count: donations.length,
-  donors: new Set(donations.filter((d) => !/^anon/.test(d.who)).map((d) => d.who)).size,
-  first: donations[0]!.day,
-  last: donations[donations.length - 1]!.day,
-};
+/* The raffle API's shapes (server/src/read.ts), as much of them as the page reads. */
+
+export interface ApiDonation {
+  id: number; day: string; sponsor: string; location: string; country: string; amount: string;
+  usdCents: number; message: string; distribution: string; nets: number; team: Team | null;
+}
+
+export interface ApiSummary {
+  totals: { raisedCents: number; nets: number; fetchedAt: number } | null;
+  lastScrape: { at: number | null; error: string | null } | null;
+}
+
+export function fromApi(d: ApiDonation): Donation {
+  return {
+    id: String(d.id),
+    sponsor: d.sponsor,
+    who: d.sponsor.trim().toLowerCase(),
+    day: utcDay(d.day),
+    location: d.location,
+    cc: d.country,
+    amount: d.amount,
+    usd: d.usdCents / 100,
+    message: d.message,
+    nets: d.nets,
+    distribution: d.distribution,
+    team: d.team,
+    vote: voteOf(d.message),
+  };
+}
+
+export function liveTotals(list: Donation[], summary: ApiSummary): Totals {
+  const t = summary.totals;
+  const checked = summary.lastScrape?.at ?? t?.fetchedAt ?? Date.now();
+  return makeTotals(list, t ? t.raisedCents / 100 : totals.raised, t?.nets ?? totals.nets, new Date(checked));
+}
+
+export const sortOldestFirst = (list: Donation[]) => [...list].sort(byDay);
 
 /** The first stretch, when the page was new and movie nights ran on it. */
 export const launch = {

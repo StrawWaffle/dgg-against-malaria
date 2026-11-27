@@ -55,11 +55,11 @@ const newestFirst = [...donations].reverse();
           everyone watched next, or whether to skip it.
         </p>
         <div class="raised">
-          <div class="hero">{whole.format(totals.raised)}<small>raised, Gift Aid included, as of {day(totals.fetched)}</small></div>
+          <div class="hero"><span data-live="raised">{whole.format(totals.raised)}</span><small>raised, Gift Aid included, <span data-live="checked">as of {day(totals.fetched)}</span></small></div>
           <ul class="facts">
-            <li><b>{n.format(totals.nets)}</b><span>bed nets</span></li>
-            <li><b>{n.format(totals.count)}</b><span>donations</span></li>
-            <li><b>{n.format(totals.donors)}</b><span>named donors, plus anonymous ones</span></li>
+            <li><b data-live="nets">{n.format(totals.nets)}</b><span>bed nets</span></li>
+            <li><b data-live="count">{n.format(totals.count)}</b><span>donations</span></li>
+            <li><b data-live="donors">{n.format(totals.donors)}</b><span>named donors, plus anonymous ones</span></li>
           </ul>
         </div>
       </header>

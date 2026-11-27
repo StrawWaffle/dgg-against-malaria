@@ -38,7 +38,7 @@ is up to the conductor.
 |---|---|
 | Public site | This Astro + TypeScript + d3 page on GitHub Pages. Live from the API; it falls back to the saved snapshot when the API can't be reached. |
 | API | Node + TypeScript, Hono, Zod on everything that comes in: AMF rows, requests, settings. Pushes updates over WebSockets. |
-| Database | SQLite (Drizzle), one file on a Docker volume. |
+| Database | SQLite (Drizzle, better-sqlite3), one file on a Docker volume. |
 | Hosting | Docker Compose on the server with a Cloudflare tunnel at `raffle-api.strawwaffle.dev`, deployed by Komodo on push to main, like dgg-radio. |
 | Login | destiny.gg OAuth with its own app, used only by this service. Viewers never sign in. |
 | Backup and open data | A daily export to a Google Sheet, plus public CSV/JSON from the API (see below). |
@@ -179,7 +179,7 @@ tedYee and tedPepe from RaffleDashboard.
 1. **Live data.** API skeleton, SQLite schema, the scraper, the public read
    API and WebSocket, and the 2023 import (donations, sheet teams, played
    flags and draw times as the "2023" campaign). Switch the page to live
-   numbers.
+   numbers. *Done 2026-11-27, running in Docker locally; not deployed yet.*
 2. **Sign-in and roles.** destiny.gg OAuth with its own app, sessions, the
    permission table, the audit log.
 3. **Raffle.** Campaign settings, draws, played and void, team tags, the
@@ -198,7 +198,11 @@ tedYee and tedPepe from RaffleDashboard.
   the service account belongs to that same Gmail account, not the 2023
   "dggraffle" one.
 - On the server: the stack in Komodo and the tunnel route for
-  `raffle-api.strawwaffle.dev`, as with Glorp's.
+  `raffle-api.strawwaffle.dev`, as with Glorp's. It runs in Docker locally
+  first; `compose.yaml` is already set up for Komodo (see the README).
+- Locally, sign-in uses the `dev/dgg-oauth` stand-in
+  (`docker compose --profile mock-auth`), as dgg-awards does, so the real app
+  is needed only to go live.
 
 ## Backlog
 
