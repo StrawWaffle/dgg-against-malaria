@@ -1,0 +1,163 @@
+:root {
+  color-scheme: dark;
+  --bg: #161412;
+  --surface: #1d1a17;
+  --grid: #2b2723;
+  --axis: #4a443d;
+  --text: #ece5d8;
+  --dim: #a69d90;
+  --money: #e4d3b4;
+  --yee: #cf8a2a;
+  --pepe: #3f9661;
+  --skip: #e06a4f;
+  --continue: #6f97d6;
+  --link: #e9b968;
+  --font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--bg); }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.55 var(--font);
+  -webkit-text-size-adjust: 100%;
+}
+
+a { color: var(--link); text-underline-offset: 2px; }
+a:hover { color: var(--text); }
+
+main {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 40px 24px 64px;
+}
+
+h1, h2, h3 { line-height: 1.2; margin: 0; }
+h1 { font-size: 40px; font-weight: 700; }
+h2 { font-size: 26px; font-weight: 700; margin-bottom: 8px; }
+h3 { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+p { margin: 0 0 12px; max-width: 66ch; }
+
+.emote { width: 28px; height: 28px; vertical-align: -7px; image-rendering: auto; }
+
+/* The top: what this was and how much it raised. */
+.top { padding-bottom: 32px; border-bottom: 1px solid var(--grid); }
+.top h1 { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.top h1 img { width: 44px; height: 44px; }
+.raised { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 32px; margin: 24px 0 8px; }
+.raised .hero { font-size: 56px; font-weight: 700; line-height: 1; }
+.raised .hero small { display: block; font-size: 15px; font-weight: 400; color: var(--dim); margin-top: 6px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0; padding: 0; list-style: none; }
+.facts b { font-size: 22px; display: block; }
+.facts span { color: var(--dim); font-size: 14px; }
+
+section { padding: 40px 0; border-bottom: 1px solid var(--grid); }
+section > p { color: var(--text); }
+.note { color: var(--dim); font-size: 14px; }
+
+/* Charts */
+.chart { position: relative; margin: 20px 0 8px; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; font: 13px var(--font); }
+.chart .tick text { fill: var(--dim); font-variant-numeric: tabular-nums; }
+.chart .tick line { stroke: var(--grid); }
+.chart .domain { stroke: var(--axis); }
+.chart .baseline { stroke: var(--axis); }
+.chart .label { fill: var(--text); font-size: 13px; }
+.chart .label.dim { fill: var(--dim); }
+.chart .label.big { font-size: 15px; font-weight: 700; }
+.chart .leader { stroke: var(--dim); stroke-width: 1; }
+.chart .hover-line { stroke: var(--dim); stroke-width: 1; pointer-events: none; }
+.chart .ring { stroke: var(--surface); stroke-width: 2; }
+.charts-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--dim); }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.legend i.box { height: 12px; width: 12px; border-radius: 2px; }
+
+.tip {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  min-width: 140px;
+  max-width: 280px;
+  padding: 8px 10px;
+  background: #0f0d0c;
+  border: 1px solid var(--axis);
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+.tip b { font-size: 14px; }
+.tip .row { display: flex; align-items: center; gap: 6px; }
+.tip .row i { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.tip .row span:last-child { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
+.tip q { display: block; color: var(--dim); margin-top: 4px; }
+
+/* Toggle between two views of one chart. */
+.switch { display: inline-flex; border: 1px solid var(--axis); border-radius: 6px; overflow: hidden; margin-top: 8px; }
+.switch button {
+  font: 14px var(--font);
+  color: var(--dim);
+  background: none;
+  border: 0;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.switch button + button { border-left: 1px solid var(--axis); }
+.switch button[aria-pressed="true"] { background: var(--surface); color: var(--text); }
+.switch button:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+
+/* The scoreboard above the emote race. */
+.score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; margin: 24px 0 0; }
+.score div { display: flex; align-items: center; gap: 12px; }
+.score div:last-child { justify-content: flex-end; text-align: right; }
+.score img { width: 56px; height: 56px; }
+.score b { display: block; font-size: 28px; line-height: 1.1; }
+.score span { color: var(--dim); font-size: 14px; }
+.score .vs { color: var(--dim); font-size: 14px; }
+
+/* Every donation */
+.find { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 16px 0 12px; }
+.find input {
+  font: 15px var(--font);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--axis);
+  border-radius: 6px;
+  padding: 8px 10px;
+  width: min(320px, 100%);
+}
+.find input:focus { outline: 2px solid var(--link); outline-offset: 0; }
+.find span { color: var(--dim); font-size: 14px; }
+.table-wrap { max-height: 560px; overflow: auto; border: 1px solid var(--grid); border-radius: 6px; }
+table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { position: sticky; top: 0; background: var(--surface); color: var(--dim); font-weight: 400; white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.when { white-space: nowrap; color: var(--dim); font-variant-numeric: tabular-nums; }
+td.msg { color: var(--dim); min-width: 200px; overflow-wrap: anywhere; }
+td.where, td.who { max-width: 160px; overflow-wrap: break-word; }
+tbody tr:hover { background: var(--surface); }
+details.data { margin-top: 12px; }
+details.data summary { cursor: pointer; color: var(--dim); font-size: 14px; }
+details.data table { margin-top: 8px; }
+
+footer { padding: 32px 0 0; color: var(--dim); font-size: 14px; }
+footer ul { padding-left: 18px; margin: 8px 0 16px; }
+footer li { margin: 4px 0; }
+
+@media (max-width: 700px) {
+  main { padding: 28px 16px 48px; }
+  h1 { font-size: 30px; }
+  .raised .hero { font-size: 44px; }
+  .charts-2 { grid-template-columns: 1fr; gap: 8px; }
+  .score b { font-size: 22px; }
+  .score img { width: 40px; height: 40px; }
+}

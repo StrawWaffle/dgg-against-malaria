@@ -1,0 +1,204 @@
+---
+import "../styles/site.css";
+import { donations, launch, totals } from "../lib/data";
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const whole = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
+const n = new Intl.NumberFormat("en-US");
+const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const shortDay = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit", timeZone: "UTC" });
+const sum = (xs: typeof donations) => xs.reduce((t, d) => t + d.usd, 0);
+
+const firstMonth = donations.filter((d) => d.day >= launch.from && d.day <= launch.to);
+const firstMonthUsd = sum(firstMonth);
+const share = Math.round((firstMonthUsd / totals.rowsUsd) * 100);
+
+const yee = firstMonth.filter((d) => d.team === "yee");
+const pepe = firstMonth.filter((d) => d.team === "pepe");
+const [winner, loser] = sum(yee) >= sum(pepe) ? ["YEE", "PEPE"] : ["PEPE", "YEE"];
+const margin = Math.abs(sum(yee) - sum(pepe));
+
+const skip = firstMonth.filter((d) => d.vote === "skip");
+const cont = firstMonth.filter((d) => d.vote === "continue");
+
+const sorted = [...donations].map((d) => d.usd).sort((a, b) => a - b);
+const median = sorted[Math.floor(sorted.length / 2)]!;
+const small = donations.filter((d) => d.usd < 25);
+const big = donations.filter((d) => d.usd >= 100);
+
+const newestFirst = [...donations].reverse();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DGG Against Malaria</title>
+    <meta name="description" content={`destiny.gg chat's fundraiser for the Against Malaria Foundation: ${whole.format(totals.raised)} and ${n.format(totals.nets)} bed nets since July 2023.`} />
+    <link rel="icon" href={`${base}emotes/YEE.png`} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <main>
+      <header class="top">
+        <h1>DGG Against Malaria</h1>
+        <p>
+          On {day(launch.from)} destiny.gg chat opened a fundraising page with the{" "}
+          <a href="https://www.againstmalaria.com/destiny">Against Malaria Foundation</a>, which buys
+          long-lasting insecticidal bed nets and hands them out where malaria kills the most people.
+          The deal was movie nights: every dollar was a raffle ticket, and the ticket drawn picked what
+          everyone watched next, or whether to skip it.
+        </p>
+        <div class="raised">
+          <div class="hero">{whole.format(totals.raised)}<small>raised, Gift Aid included, as of {day(totals.fetched)}</small></div>
+          <ul class="facts">
+            <li><b>{n.format(totals.nets)}</b><span>bed nets</span></li>
+            <li><b>{n.format(totals.count)}</b><span>donations</span></li>
+            <li><b>{n.format(totals.donors)}</b><span>named donors, plus anonymous ones</span></li>
+          </ul>
+        </div>
+      </header>
+
+      <section aria-labelledby="money">
+        <h2 id="money">The money</h2>
+        <p>
+          {share}% of it came in the first month, {shortDay(launch.from)} to {shortDay(launch.to)}. The rest has
+          trickled in since, mostly around later movie nights.
+        </p>
+        <div class="switch" role="group" aria-label="Time span">
+          <button type="button" data-span="launch" aria-pressed="true">First month</button>
+          <button type="button" data-span="all" aria-pressed="false">All time</button>
+        </div>
+        <h3 style="margin-top:20px">Raised so far</h3>
+        <div class="chart" id="chart-total" data-label="Running total of money raised"></div>
+        <h3 id="bars-title">Each day</h3>
+        <div class="chart" id="chart-bars" data-label="Money raised each day or month"></div>
+      </section>
+
+      <section aria-labelledby="war">
+        <h2 id="war">YEE vs PEPE</h2>
+        <p>
+          Chat split into two teams. Name an emote in your message, name or location, or whisper your side to
+          a raffle runner, and your money counted for it. In the first month <strong>{winner}</strong> won by {whole.format(margin)}.
+        </p>
+        <div class="score" aria-label="Team totals in the first month">
+          <div>
+            <img src={`${base}emotes/yee-dance.gif`} alt="YEE" />
+            <span><b>{whole.format(sum(yee))}</b>YEE, {n.format(yee.length)} donations</span>
+          </div>
+          <span class="vs">vs</span>
+          <div>
+            <span><b>{whole.format(sum(pepe))}</b>PEPE, {n.format(pepe.length)} donations</span>
+            <img src={`${base}emotes/PEPE.png`} alt="PEPE" />
+          </div>
+        </div>
+        <div class="chart" id="chart-race" data-label="Running totals for YEE and PEPE in the first month"></div>
+        <ul class="legend">
+          <li><i style="background:var(--yee)"></i>YEE</li>
+          <li><i style="background:var(--pepe)"></i>PEPE</li>
+        </ul>
+        <p class="note">Teams up to 7 August 2023 are from the raffle sheet, which also recorded whispered sides. A donation naming both counts for neither. {loser} fans may dispute everything.</p>
+      </section>
+
+      <section aria-labelledby="skip">
+        <h2 id="skip">Skip or continue</h2>
+        <p>
+          Not every ticket was a film. A drawn "skip" ended the movie that was playing, so people paid to
+          end films and others paid to save them. In the first month {whole.format(sum(skip))} asked for a skip
+          and {whole.format(sum(cont))} asked to keep watching.
+        </p>
+        <div class="chart" id="chart-vote" data-label="Money asking to skip or continue each day in the first month"></div>
+        <ul class="legend">
+          <li><i class="box" style="background:var(--skip)"></i>Skip</li>
+          <li><i class="box" style="background:var(--continue)"></i>Continue</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="who">
+        <h2 id="who">Who gave, and how much</h2>
+        <p>
+          The typical donation was {Number.isInteger(median) ? whole.format(median) : money.format(median)}: {n.format(small.length)} of the {n.format(totals.count)}{" "}
+          were under $25. But the {n.format(big.length)} donations of $100 or more brought in{" "}
+          {whole.format(sum(big))}, {Math.round((sum(big) / totals.rowsUsd) * 100)}% of the money.
+        </p>
+        <div class="charts-2">
+          <div>
+            <h3>Number of donations</h3>
+            <div class="chart" id="chart-size-count" data-label="Number of donations by size"></div>
+          </div>
+          <div>
+            <h3>Money they brought in</h3>
+            <div class="chart" id="chart-size-usd" data-label="Money raised by donation size"></div>
+          </div>
+        </div>
+        <h3 style="margin-top:28px">Biggest donors</h3>
+        <p class="note">All their donations added up. Anonymous ones are left out.</p>
+        <div class="chart" id="chart-donors" data-label="The 15 donors who gave the most"></div>
+      </section>
+
+      <section aria-labelledby="where">
+        <h2 id="where">Where it came from, and where the nets went</h2>
+        <div class="charts-2">
+          <div>
+            <h3>Donors' countries</h3>
+            <p class="note">From the flag AMF shows next to each donation.</p>
+            <div class="chart" id="chart-countries" data-label="Money raised by donor's country"></div>
+          </div>
+          <div>
+            <h3>Nets by country</h3>
+            <p class="note">The distributions AMF assigned this money to.</p>
+            <div class="chart" id="chart-nets" data-label="Nets funded by distribution country"></div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="every">
+        <h2 id="every">Every donation</h2>
+        <div class="find">
+          <input id="find" type="search" placeholder="Search names, places, messages" aria-label="Search donations" />
+          <span id="find-count" aria-live="polite">{n.format(totals.count)} donations</span>
+        </div>
+        <div class="table-wrap" tabindex="0">
+          <table id="all">
+            <thead>
+              <tr><th>Date</th><th>Sponsor</th><th>Location</th><th class="num">US$</th><th>Message</th></tr>
+            </thead>
+            <tbody>
+              {newestFirst.map((d) => (
+                <tr>
+                  <td class="when">{shortDay(d.day)}</td>
+                  <td class="who">{d.sponsor}</td>
+                  <td class="where">{d.location}</td>
+                  <td class="num" title={d.amount}>{money.format(d.usd)}</td>
+                  <td class="msg">{d.message}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer>
+        <p>
+          Data from the fundraiser's page on{" "}
+          <a href="https://www.againstmalaria.com/destiny">againstmalaria.com</a>, fetched {day(totals.fetched)}.
+          Amounts are in US dollars as AMF converted them. The team and skip counts come from reading the
+          messages, so a few are bound to be wrong.
+        </p>
+        <p>Chat's own updates on Reddit:</p>
+        <ul>
+          <li><a href="https://www.reddit.com/r/Destiny/comments/14xfv8g/dgg_against_malaria_reaches_over_20000_dollars/">DGG Against Malaria reaches over $20,000</a></li>
+          <li><a href="https://www.reddit.com/r/Destiny/comments/15oqkh3/dgg_against_malaria_hits_over_31000_dollars_raised/">DGG Against Malaria hits over $31,000 raised</a></li>
+        </ul>
+        <p><a href="https://strawwaffle.dev/">strawwaffle.dev</a></p>
+      </footer>
+    </main>
+    <script>
+      import "../scripts/charts.ts";
+    </script>
+  </body>
+</html>

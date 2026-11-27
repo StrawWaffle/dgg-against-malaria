@@ -1,0 +1,19 @@
+{
+  "name": "dgg-against-malaria",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "astro": "7.4.13",
+    "d3": "7.9.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@types/d3": "7.4.3",
+    "typescript": "5.9.3"
+  }
+}
