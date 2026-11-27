@@ -64,6 +64,20 @@ const newestFirst = [...donations].reverse();
         </div>
       </header>
 
+      <aside id="just-drawn" class="just-drawn" role="status" aria-live="polite" hidden>
+        <div>
+          <p class="label">Just drawn</p>
+          <div id="just-drawn-list"></div>
+        </div>
+        <button id="just-drawn-close" type="button" aria-label="Close">×</button>
+      </aside>
+
+      <section id="raffle" class="raffle" aria-labelledby="raffle-title" hidden>
+        <h2 id="raffle-title">The raffle</h2>
+        <p id="raffle-lede"></p>
+        <ol id="raffle-draws" class="raffle-draws"></ol>
+      </section>
+
       <section aria-labelledby="money">
         <h2 id="money">The money</h2>
         <p>

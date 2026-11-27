@@ -1,6 +1,8 @@
 // The conductor page: sign-in, who you are, conductors, AMF jobs and the log.
 // Everything goes through the raffle API with the session cookie.
 
+import { startDesk } from "./raffle-desk";
+
 const API = (import.meta.env.PUBLIC_API_URL as string | undefined)?.replace(/\/$/, "");
 const HERE = location.pathname;
 
@@ -77,6 +79,21 @@ function describe(a: AuditRow): string {
     case "conductor.remove": return `${a.actor} removed ${name} (was ${roleWord(a.detail?.from)})`;
     case "amf.read.head": return `${a.actor} checked AMF for new donations`;
     case "amf.read.full": return `${a.actor} started a full read of AMF`;
+    case "draw": return `${a.actor} drew ${a.detail?.sponsor}'s ${a.detail?.amount} (${a.detail?.campaign})`;
+    case "draw.played": return `${a.actor} marked ${a.detail?.sponsor}'s draw played`;
+    case "draw.void": return `${a.actor} voided ${a.detail?.sponsor}'s draw; it's back in the pool`;
+    case "entry.team": {
+      const team = (t: unknown) => (t === "yee" ? "YEE" : t === "pepe" ? "PEPE" : t === "none" ? "neither team" : "the message's team");
+      return `${a.actor} set ${a.detail?.sponsor}'s ${a.detail?.amount} to ${team(a.detail?.to)}`;
+    }
+    case "entry.exclude": return `${a.actor} left ${a.detail?.sponsor}'s ${a.detail?.amount} out of the pool`;
+    case "entry.restore": return `${a.actor} put ${a.detail?.sponsor}'s ${a.detail?.amount} back in the pool`;
+    case "campaign.create": return `${a.actor} created the campaign ${name}`;
+    case "campaign.update": {
+      const what = Object.entries((a.detail ?? {}) as Record<string, { to: unknown }>)
+        .map(([k, v]) => `${{ name: "name", cutoffDay: "cutoff", endDay: "end", state: "state" }[k] ?? k} to ${v.to ?? "none"}`);
+      return `${a.actor} changed ${name}: ${what.join(", ")}`;
+    }
     default: return `${a.actor}: ${a.action} ${a.target}`;
   }
 }
@@ -244,7 +261,13 @@ async function start() {
   show("roles");
   show("jobs", me.permissions.includes("runJobs"));
   wireForms(me);
-  await refresh(me);
+  await Promise.all([
+    refresh(me),
+    startDesk({
+      api, apiUrl: API, notice, changed: () => void loadLog(me).catch(() => {}),
+      canFix: me.permissions.includes("fixEntries"), canManage: me.permissions.includes("manageCampaigns"),
+    }).catch((e) => notice((e as Error).message, true)),
+  ]);
 }
 
 start();

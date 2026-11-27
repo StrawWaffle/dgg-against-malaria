@@ -185,7 +185,13 @@ tedYee and tedPepe from RaffleDashboard.
    `/conduct/` (sign-in, conductors, "check AMF now", the log), tested against
    the `dev/dgg-oauth` stand-in in a real browser. Not deployed yet.*
 3. **Raffle.** Campaign settings, draws, played and void, team tags, the
-   public draw log, and live "just drawn" on the page.
+   public draw log, and live "just drawn" on the page. *Done 2026-11-27:
+   the conductor page draws (one or five), marks draws played or void, sets
+   teams, and lets admins leave entries out, create campaigns and change
+   their dates and state. The public page shows the featured campaign's pool
+   and draws, with a notice when a ticket is drawn. Changing a ticket's
+   weight is left out for now; leaving it out and putting it back covers
+   refunds. Not deployed yet.*
 4. **Backups and open data.** The daily sheet export, CSV/JSON endpoints and
    nightly SQLite copies.
 5. **OBS overlays.**

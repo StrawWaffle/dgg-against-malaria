@@ -14,6 +14,8 @@ import { readAudit, record } from "./audit.js";
 import { can } from "./auth/permissions.js";
 import { authRoutes, requirePermission, sameSiteWrites, withViewer, type AppEnv } from "./routes/auth.js";
 import { conductorRoutes } from "./routes/conductors.js";
+import { raffleRoutes } from "./routes/raffle.js";
+import { RaffleError } from "./raffle.js";
 
 export interface AppOptions {
   upgradeWebSocket?: UpgradeWebSocket;
@@ -28,14 +30,16 @@ export function createApp(db: Db, env: ServerEnv, opts: AppOptions = {}) {
   const app = new Hono<AppEnv>();
 
   // Signed-in requests carry a cookie, so only the site's own origins get CORS, with credentials.
-  const corsed = cors({ origin: env.CORS_ORIGINS, allowMethods: ["GET", "POST", "DELETE"], credentials: true, maxAge: 3600 });
+  const corsed = cors({ origin: env.CORS_ORIGINS, allowMethods: ["GET", "POST", "PATCH", "DELETE"], credentials: true, maxAge: 3600 });
   app.use("/api/*", corsed);
   app.use("/auth/*", corsed);
   app.use("*", sameSiteWrites(env));
   app.use("*", withViewer(db, env));
   app.route("/", authRoutes(db, env, opts.http));
   app.route("/", conductorRoutes(db, env));
+  app.route("/", raffleRoutes(db, env));
   app.onError((err, c) => {
+    if (err instanceof RaffleError) return c.json({ error: err.message }, err.status);
     console.error(err);
     return c.json({ error: "Something went wrong." }, 500);
   });

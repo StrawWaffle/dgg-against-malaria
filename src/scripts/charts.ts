@@ -453,6 +453,8 @@ render(saved, savedTotals, false);
 /* ------------------------------------------------------------------ */
 /* Live: the raffle API's data, then new donations as they arrive. */
 
+import { startRaffle } from "./raffle-live";
+
 const API = (import.meta.env.PUBLIC_API_URL as string | undefined)?.replace(/\/$/, "");
 
 async function goLive(api: string) {
@@ -469,6 +471,7 @@ async function goLive(api: string) {
   let list = sortOldestFirst(data.donations.map(fromApi));
   let current = summary;
   render(list, liveTotals(list, current), true);
+  const raffle = startRaffle(api, (summary as { featured?: string | null }).featured ?? null);
 
   let pending = false;
   const redraw = () => {
@@ -486,6 +489,7 @@ async function goLive(api: string) {
     ws.onopen = () => { wait = 2_000; };
     ws.onmessage = (event) => {
       const msg = JSON.parse(String(event.data)) as { type: string; donations?: ApiDonation[]; totals?: ApiSummary };
+      raffle(msg as Parameters<typeof raffle>[0]);
       if (msg.type === "donations" && msg.donations) {
         const known = new Set(list.map((d) => d.id));
         list = sortOldestFirst([...list, ...msg.donations.map(fromApi).filter((d) => !known.has(d.id))]);

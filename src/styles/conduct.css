@@ -41,8 +41,7 @@ button:focus-visible, .button:focus-visible, input:focus-visible, select:focus-v
 .list td:last-child { text-align: right; }
 
 .add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 16px 0 8px; }
-.add label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--dim); }
-.add input, .add select {
+.add select {
   font: 15px var(--font);
   color: var(--text);
   background: var(--surface);
@@ -56,6 +55,43 @@ button:focus-visible, .button:focus-visible, input:focus-visible, select:focus-v
 .audit li { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--grid); }
 .audit time { color: var(--dim); font-variant-numeric: tabular-nums; }
 .audit .why { color: var(--dim); }
+
+.panel h3 { font-size: 16px; margin: 24px 0 4px; }
+
+.pick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+.pick label, .add label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--dim); }
+.pick select, .find-entry input, .add input {
+  font: 15px var(--font); color: var(--text); background: var(--surface);
+  border: 1px solid var(--axis); border-radius: 6px; padding: 7px 10px;
+}
+.pick .note { margin: 0 0 8px; }
+.add label.wide { flex-basis: 100%; }
+.add label.wide input { width: 100%; max-width: 520px; }
+
+.stats { list-style: none; padding: 0; margin: 16px 0 4px; display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.stats li { display: flex; flex-direction: column; }
+.stats b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.stats span { font-size: 13px; color: var(--dim); }
+
+.draws, .entries { list-style: none; padding: 0; margin: 8px 0 0; }
+.draws li, .entries li { padding: 12px 0; border-bottom: 1px solid var(--grid); }
+.draws li.empty, .entries li.empty { color: var(--dim); }
+.draws.done li { opacity: 0.85; }
+.draws li.voided .draw-head b { text-decoration: line-through; text-decoration-color: var(--dim); }
+.draw-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.dim { color: var(--dim); font-size: 14px; }
+.msg { margin: 4px 0; overflow-wrap: anywhere; }
+.meta { margin: 0; font-size: 13px; color: var(--dim); }
+.tag { font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--axis); color: var(--dim); }
+.tag.yee { color: var(--yee); border-color: var(--yee); }
+.tag.pepe { color: var(--pepe); border-color: var(--pepe); }
+.draws .actions, .entries .actions { margin-top: 8px; }
+.team-pick { align-items: center; gap: 6px; }
+button.small.on { background: var(--surface); border-color: var(--money); font-weight: 700; }
+button.fix { margin-top: 8px; }
+
+.find-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 8px 0; }
+.find-entry input { width: 280px; max-width: 100%; }
 
 @media (max-width: 700px) {
   .list th:nth-child(3), .list td:nth-child(3), .list th:nth-child(4), .list td:nth-child(4) { display: none; }

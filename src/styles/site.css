@@ -164,3 +164,32 @@ footer li { margin: 4px 0; }
   .score img { width: 40px; height: 40px; }
   .art { width: 107px; margin-left: 16px; }
 }
+
+/* The raffle, live from the API. */
+.raffle-draws { list-style: none; padding: 0; margin: 12px 0 0; }
+.raffle-draws li { padding: 12px 0; border-bottom: 1px solid var(--grid); }
+.raffle-draws li.empty { color: var(--dim); }
+.raffle-draws li.voided .head b { text-decoration: line-through; text-decoration-color: var(--dim); }
+.raffle-draws li.pending { border-left: 3px solid var(--money); padding-left: 12px; }
+.raffle-draws .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.raffle-draws .amt { color: var(--dim); }
+.raffle-draws .msg { margin: 4px 0; overflow-wrap: anywhere; }
+.raffle-draws .meta { margin: 0; font-size: 13px; color: var(--dim); }
+.team { font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 4px; border: 1px solid currentColor; }
+.team.yee { color: var(--yee); }
+.team.pepe { color: var(--pepe); }
+
+.just-drawn {
+  position: fixed; z-index: 10; left: 16px; right: 16px; bottom: 16px; max-width: 520px; margin: 0 auto;
+  display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px;
+  background: var(--surface); border: 1px solid var(--axis); border-left: 3px solid var(--money); border-radius: 8px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+}
+.just-drawn[hidden] { display: none; }
+.just-drawn > div { flex: 1; min-width: 0; }
+.just-drawn .label { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--money); }
+.just-drawn ul { list-style: none; padding: 0; margin: 0; }
+.just-drawn li { overflow-wrap: anywhere; }
+.just-drawn li + li { margin-top: 6px; }
+.just-drawn q { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; color: var(--dim); font-size: 14px; }
+.just-drawn button { background: none; border: 0; color: var(--dim); font-size: 22px; line-height: 1; cursor: pointer; padding: 0 4px; }

@@ -4,7 +4,11 @@ import type { WSContext } from "hono/ws";
 export type LiveMessage =
   | { type: "donations"; donations: unknown[] }
   | { type: "totals"; totals: unknown }
-  | { type: "hello"; at: number };
+  | { type: "hello"; at: number }
+  /** New draws, as they're made. */
+  | { type: "draws"; campaign: string; draws: unknown[] }
+  /** Something in a campaign changed: fetch it again. */
+  | { type: "campaign"; campaign: string };
 
 const sockets = new Set<WSContext>();
 

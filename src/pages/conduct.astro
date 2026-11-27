@@ -41,9 +41,66 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
         <p>The raffle server isn't connected to this copy of the site, so there's nothing to sign in to.</p>
       </section>
 
-      <section id="roles" class="panel" hidden>
-        <h2>What you can do</h2>
-        <ul id="can" class="plain"></ul>
+      <section id="raffle" class="panel" hidden>
+        <h2>Raffle</h2>
+        <div class="pick">
+          <label>
+            <span>Campaign</span>
+            <select id="campaign"></select>
+          </label>
+          <p id="campaign-facts" class="note"></p>
+        </div>
+        <ul class="stats" id="stats"></ul>
+        <div class="actions">
+          <button type="button" data-draw="1">Draw a ticket</button>
+          <button type="button" data-draw="5" class="quiet">Draw five</button>
+        </div>
+        <p class="note" id="draw-note"></p>
+
+        <h3>Waiting for a decision</h3>
+        <ol id="pending" class="draws"></ol>
+
+        <h3>Earlier draws</h3>
+        <ol id="history" class="draws done"></ol>
+      </section>
+
+      <section id="entries" class="panel" hidden>
+        <h2>Donations in this campaign</h2>
+        <p class="note">Find a donation to set its team. A team set here replaces what its message says.</p>
+        <div class="find-entry">
+          <input id="entry-find" type="search" placeholder="Name, place or message" aria-label="Find a donation" autocomplete="off" />
+          <span id="entry-count" class="note" aria-live="polite"></span>
+        </div>
+        <ol id="entry-list" class="entries"></ol>
+      </section>
+
+      <section id="campaigns" class="panel" hidden>
+        <h2>Campaign settings</h2>
+        <form id="edit-campaign" class="add">
+          <label><span>Name</span><input name="name" required maxlength="80" /></label>
+          <label><span>Cutoff (first day that counts)</span><input name="cutoffDay" type="date" required /></label>
+          <label><span>End (last day, optional)</span><input name="endDay" type="date" /></label>
+          <label>
+            <span>State</span>
+            <select name="state">
+              <option value="open">Open: draws allowed</option>
+              <option value="paused">Paused: no draws</option>
+              <option value="closed">Closed: kept as it ended</option>
+            </select>
+          </label>
+          <label class="wide"><span>Reason (shown in the public log)</span><input name="reason" maxlength="300" /></label>
+          <button type="submit">Save</button>
+        </form>
+
+        <h3>New campaign</h3>
+        <form id="new-campaign" class="add">
+          <label><span>Name</span><input name="name" required maxlength="80" placeholder="Winter 2026" /></label>
+          <label><span>Short name, for links</span><input name="slug" required pattern="[a-z0-9][a-z0-9-]{1,39}" placeholder="winter-2026" spellcheck="false" /></label>
+          <label><span>Cutoff</span><input name="cutoffDay" type="date" required /></label>
+          <label><span>End (optional)</span><input name="endDay" type="date" /></label>
+          <button type="submit">Create</button>
+        </form>
+        <p class="note">A new campaign starts paused. Open it when the conductors are ready.</p>
       </section>
 
       <section id="jobs" class="panel" hidden>
@@ -76,6 +133,11 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
           <button type="submit">Add</button>
         </form>
         <p class="note">Moderators draw tickets and set teams. Admins also set up campaigns, fix entries and add moderators. Changes apply straight away.</p>
+      </section>
+
+      <section id="roles" class="panel" hidden>
+        <h2>What you can do</h2>
+        <ul id="can" class="plain"></ul>
       </section>
 
       <section id="log" class="panel" hidden>
