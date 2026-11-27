@@ -47,6 +47,31 @@ SCRAPE=off DB_FILE=./raffle.db npm run dev
 npm test
 ```
 
+## Testing with the real destiny.gg
+
+Sign-in needs this service's destiny.gg app, whose only redirect is
+`https://raffle-api.strawwaffle.dev/auth/callback`, so testing it means running
+the API behind the Cloudflare tunnel. The page is served through the same
+tunnel at `raffle-test.strawwaffle.dev`. It has to be on the same site as the
+API for the session cookie to work, so localhost won't do.
+
+1. Secrets go in a file outside the repo, `~/.secrets/dgg-against-malaria/local.env`:
+   `DGG_CLIENT_ID`, `DGG_CLIENT_SECRET` (in single quotes) and `TUNNEL_TOKEN`.
+2. Settings go in `.env` (see the real-destiny.gg block in `.env.example`):
+   `DGG_REDIRECT_URI`, `SITE_URL=https://raffle-test.strawwaffle.dev/dgg-against-malaria/`,
+   `CORS_ORIGINS` including that origin, and `SUPER_ADMINS`.
+3. Build the page against the tunneled API, then start everything:
+
+   ```sh
+   PUBLIC_API_URL=https://raffle-api.strawwaffle.dev npm run build
+   SECRETS_ENV_FILE=~/.secrets/dgg-against-malaria/local.env      docker compose --profile tunnel --profile test-site up -d --build
+   ```
+
+4. Open https://raffle-test.strawwaffle.dev/dgg-against-malaria/conduct/.
+
+The tunnel routes `raffle-api` to `http://api:8787` and `raffle-test` to
+`http://site:4321`. The test route goes when the API moves to the home server.
+
 ## Data
 
 - `src/data/amf.json`: every sponsor row of the AMF page, from

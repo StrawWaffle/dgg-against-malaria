@@ -3,9 +3,15 @@
 #   docker compose up -d --build                        API on http://localhost:8790
 #   docker compose --profile mock-auth up -d --build    plus the destiny.gg stand-in on :8789
 #
+# With the real destiny.gg app and the tunnel, still on this PC (README,
+# "Testing with the real destiny.gg"):
+#   PUBLIC_API_URL=https://raffle-api.strawwaffle.dev npm run build
+#   SECRETS_ENV_FILE=~/.secrets/dgg-against-malaria/local.env #     docker compose --profile tunnel --profile test-site up -d --build
+#
 # On the server, Komodo runs this with COMPOSE_PROFILES=tunnel and the secrets
-# in the stack's .env (see .env.example). The tunnel's public hostname
-# raffle-api.strawwaffle.dev points at http://api:8787.
+# (TUNNEL_TOKEN, DGG_CLIENT_SECRET, ...) in the stack's .env (see
+# .env.example). The tunnel's public hostname raffle-api.strawwaffle.dev
+# points at http://api:8787.
 services:
   api:
     build:
@@ -13,6 +19,9 @@ services:
       dockerfile: server/Dockerfile
     env_file:
       - path: .env
+        required: false
+      # Secrets kept outside the repo, e.g. SECRETS_ENV_FILE=~/.secrets/dgg-against-malaria/local.env
+      - path: ${SECRETS_ENV_FILE:-.env.secrets}
         required: false
     environment:
       DB_FILE: /data/raffle.db
@@ -39,13 +48,28 @@ services:
       - "127.0.0.1:8789:8789"
     restart: unless-stopped
 
+  # Cloudflare tunnel. TUNNEL_TOKEN comes from the env files, so it never sits in this one.
   tunnel:
     profiles: [tunnel]
     image: cloudflare/cloudflared:2026.11.0
     command: tunnel --no-autoupdate run
-    environment:
-      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    env_file:
+      - path: .env
+        required: false
+      - path: ${SECRETS_ENV_FILE:-.env.secrets}
+        required: false
     depends_on: [api]
+    restart: unless-stopped
+
+  # The built page, for trying sign-in end to end before the real deploy:
+  # served at raffle-test.strawwaffle.dev through the tunnel, the same site as
+  # the API, so the session cookie works. Build it first with PUBLIC_API_URL set.
+  site:
+    profiles: [test-site]
+    image: nginx:1.29-alpine
+    volumes:
+      - ./dist:/usr/share/nginx/html/dgg-against-malaria:ro
+      - ./dev/test-site/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     restart: unless-stopped
 
 volumes:
