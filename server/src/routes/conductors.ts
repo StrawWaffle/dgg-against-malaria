@@ -47,12 +47,13 @@ export function conductorRoutes(db: Db, env: ServerEnv) {
       }
       if (current?.role === role) return c.json({ error: `${parsed.data.username} is ${ROLE_NAMES[role].toLowerCase()} already.` }, 409);
       const now = Date.now();
+      const name = seen(username)?.username ?? parsed.data.username;
       db.transaction((tx) => {
         tx.insert(roles).values({ username, role, grantedBy: viewer.username, grantedAt: now })
           .onConflictDoUpdate({ target: roles.username, set: { role, grantedBy: viewer.username, grantedAt: now } }).run();
         record(tx, {
           actor: viewer.username, action: current ? "conductor.change" : "conductor.add", target: `conductor:${username}`,
-          detail: { from: current?.role ?? null, to: role }, public: false,
+          detail: { from: current?.role ?? null, to: role, name }, public: false,
         }, now);
       });
       return c.json({ username, role, roleName: ROLE_NAMES[role] }, current ? 200 : 201);
@@ -71,7 +72,7 @@ export function conductorRoutes(db: Db, env: ServerEnv) {
         tx.delete(roles).where(eq(roles.username, username)).run();
         record(tx, {
           actor: viewer.username, action: "conductor.remove", target: `conductor:${username}`,
-          detail: { from: current.role }, public: false,
+          detail: { from: current.role, name: seen(username)?.username ?? c.req.param("username") }, public: false,
         });
       });
       return c.json({ ok: true });

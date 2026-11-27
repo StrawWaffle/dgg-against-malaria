@@ -68,7 +68,8 @@ const CAN: Record<Permission, string> = {
 
 /** A log row in words. */
 function describe(a: AuditRow): string {
-  const name = a.target.split(":").slice(1).join(":");
+  // Their destiny.gg spelling when the log has it; older rows only have the lowercase target.
+  const name = typeof a.detail?.name === "string" ? a.detail.name : a.target.split(":").slice(1).join(":");
   const roleWord = (r: unknown) => (r === "admin" ? "an admin conductor" : r === "moderator" ? "a moderator conductor" : String(r));
   switch (a.action) {
     case "conductor.add": return `${a.actor} made ${name} ${roleWord(a.detail?.to)}`;
