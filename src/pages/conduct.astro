@@ -1,4 +1,7 @@
 ---
+// Fonts served from the site itself, not Google Fonts (visitors' IPs stay off Google's servers).
+import '@fontsource/atkinson-hyperlegible-next/400.css';
+import '@fontsource/atkinson-hyperlegible-next/700.css';
 import "../styles/site.css";
 import "../styles/conduct.css";
 
@@ -13,9 +16,6 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     <meta name="robots" content="noindex" />
     <title>Conductors · DGG Against Malaria</title>
     <link rel="icon" href={`${base}emotes/YEE.png`} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&display=swap" rel="stylesheet" />
   </head>
   <body>
     <main class="conduct">

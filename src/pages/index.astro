@@ -1,4 +1,7 @@
 ---
+// Fonts served from the site itself, not Google Fonts (visitors' IPs stay off Google's servers).
+import '@fontsource/atkinson-hyperlegible-next/400.css';
+import '@fontsource/atkinson-hyperlegible-next/700.css';
 import "../styles/site.css";
 import { donations, launch, totals } from "../lib/data";
 
@@ -38,9 +41,6 @@ const newestFirst = [...donations].reverse();
     <title>DGG Against Malaria</title>
     <meta name="description" content={`destiny.gg chat's fundraiser for the Against Malaria Foundation: ${whole.format(totals.raised)} and ${n.format(totals.nets)} bed nets since July 2023.`} />
     <link rel="icon" href={`${base}emotes/YEE.png`} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&display=swap" rel="stylesheet" />
   </head>
   <body>
     <main>
