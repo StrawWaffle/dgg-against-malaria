@@ -29,7 +29,9 @@ npm run dev                    # the page on http://localhost:4321/dgg-against-m
 ```
 
 Conductors sign in at `/conduct/`. Locally that goes through a stand-in for
-destiny.gg (`dev/dgg-oauth`, on :8789): copy the local block of
+destiny.gg (`dev/dgg-oauth`, on :8789; a git submodule of the shared
+[dgg-oauth-standin](https://github.com/StrawWaffle/dgg-oauth-standin) repo, so run
+`git submodule update --init` after cloning): copy the local block of
 `.env.example` into `.env`, then `docker compose --profile mock-auth up -d`.
 Its "Tester" quick sign-in is a super admin there. destiny.gg allows one OAuth
 app per account, so the real app is only needed on the server.
